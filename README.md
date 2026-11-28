@@ -3,7 +3,7 @@
 Analysis of the effect of diversification on a portfolio of nine assets,
 from data collection to portfolio optimisation.
 
-**Live app: [elouennael19dev-portfolio-diversification.streamlit.app](https://elouennael19dev-portfolio-diversification.streamlit.app)**
+**Live app: [portfolio-diversification-pi.vercel.app](https://portfolio-diversification-pi.vercel.app)**
 
 > Work in progress: the data preparation, the individual asset analysis and the correlation analysis are done; the portfolio construction is in progress.
 
@@ -46,10 +46,11 @@ notebooks/
 src/
 ├── data.py                        Data collection and preparation, as functions (notebook 01)
 ├── analysis.py                    Descriptive statistics by asset, as functions (notebook 02)
-└── correlation.py                 Correlations between assets, as functions (notebook 03)
-app/
-├── streamlit_app.py               Web interface
-└── requirements.txt               Dependencies of the web interface
+├── correlation.py                 Correlations between assets, as functions (notebook 03)
+└── report.py                      Packages the results as JSON for the web app
+api/
+└── index.py                       Web API (FastAPI, served by Vercel)
+public/                            Web page (HTML, CSS, JavaScript)
 requirements.txt                   Python dependencies of the notebooks
 ```
 
@@ -66,20 +67,16 @@ Then run the notebooks in order. Notebook 01 downloads the data and creates
 `Data/Processed/dataset_clean.csv`, which the following notebooks use.
 
 ## Web interface
-**Try it online: [elouennael19dev-portfolio-diversification.streamlit.app](https://elouennael19dev-portfolio-diversification.streamlit.app)**
+**Try it online: [portfolio-diversification-pi.vercel.app](https://portfolio-diversification-pi.vercel.app)**
 
-The `app/` folder contains a Streamlit interface that runs parts 1 to 3 with your own parameters, on three screens:
+The web app (hosted on Vercel: a small FastAPI API in `api/` and a static page in `public/`) runs parts 1 to 3 with your own parameters, on three screens:
 0. **Project**: a timeline of the project steps and the approach behind each notebook.
 1. **Portfolio**: search assets by name (or pick popular ones), review the list, choose the currency and the period.
 2. **Report**: key figures, return vs risk, growth of 100, drawdowns, correlations (matrix, rolling, market stress) and the full table — the same indicators as notebooks 01 to 03.
 
 The parameters are stored in the page URL, so a link reopens the same report.
 
-Run it locally:
-```bash
-pip install -r app/requirements.txt
-streamlit run app/streamlit_app.py
-```
+The calculations are the ones of `src/`, shared with the notebooks; `src/report.py` only packages them as JSON for the page.
 
 ## Roadmap
 - [x] Data collection and preparation
