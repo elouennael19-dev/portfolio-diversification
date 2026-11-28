@@ -117,7 +117,7 @@ STEPS = [
         ],
     },
     {
-        "num": "04", "title": "Portfolio construction", "status": "planned", "where": "",
+        "num": "04", "title": "Portfolio construction", "status": "progress", "where": "",
         "summary": "Equal weights vs real weights.",
         "points": [],
     },
@@ -127,17 +127,7 @@ STEPS = [
         "points": [],
     },
     {
-        "num": "06", "title": "Risk analysis", "status": "planned", "where": "",
-        "summary": "VaR, Expected Shortfall, risk contributions.",
-        "points": [],
-    },
-    {
-        "num": "07", "title": "Robustness", "status": "planned", "where": "",
-        "summary": "Out-of-sample test.",
-        "points": [],
-    },
-    {
-        "num": "08", "title": "Functions and interface", "status": "progress", "where": "src/ · app/",
+        "num": "06", "title": "Functions and interface", "status": "progress", "where": "src/ · app/",
         "summary": "Notebook code → functions → this web app.",
         "points": [
             "Steps 01–03 as functions in src/",

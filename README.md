@@ -1,11 +1,11 @@
 # Portfolio Diversification Analysis
 
 Analysis of the effect of diversification on a portfolio of nine assets,
-from data collection to risk analysis.
+from data collection to portfolio optimisation.
 
 **Live app: [elouennael19dev-portfolio-diversification.streamlit.app](https://elouennael19dev-portfolio-diversification.streamlit.app)**
 
-> Work in progress: the data preparation, the individual asset analysis and the correlation analysis are done; the portfolio construction is next.
+> Work in progress: the data preparation, the individual asset analysis and the correlation analysis are done; the portfolio construction is in progress.
 
 ## Objective
 This project analyses how diversification affects the risk and return of an investment portfolio.
@@ -85,11 +85,14 @@ streamlit run app/streamlit_app.py
 - [x] Data collection and preparation
 - [x] Individual asset analysis
 - [x] Correlations between assets
-- [ ] Portfolio construction
+- [ ] Portfolio construction (in progress)
 - [ ] Markowitz optimisation
-- [ ] Risk analysis (VaR, CVaR)
-- [ ] Robustness testing
 - [ ] Conclusion and user interface
+
+### Ideas for improvement
+Out of scope for now, but natural next steps:
+- Risk analysis: VaR, CVaR / Expected Shortfall, contribution of each asset to portfolio risk
+- Robustness: in-sample / out-of-sample split to test the optimised portfolios on unseen data
 
 ## Disclaimer
 This project is for educational purposes only and is not investment advice.
