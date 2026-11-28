@@ -2,7 +2,7 @@
 
 Each step: number, title, status ("done", "progress" or "planned"), where it lives,
 a short summary, the key decisions, an optional code extract (shown on hover)
-and optional notebook screenshots (files in app/static/notebooks/, shown as a clickable pile).
+and optional notebook screenshots (files in public/notebooks/, shown as a clickable pile).
 Update the statuses here as the project moves forward.
 """
 

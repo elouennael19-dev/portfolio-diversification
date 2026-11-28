@@ -1,4 +1,4 @@
-"""Writes public/project.json (content of the "00 Project" page) from app/timeline.py and app/author.py.
+"""Writes public/project.json (content of the "00 Project" page) from scripts/timeline.py and scripts/author.py.
 
 The notebook code shown on the page is read from the notebooks, so run this again after changing them:
     python scripts/build_project_data.py
@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "app"))
+sys.path.insert(0, str(ROOT / "scripts"))
 
 import author  # noqa: E402
 import timeline  # noqa: E402
