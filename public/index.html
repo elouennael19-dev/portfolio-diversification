@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio analysis</title>
+<meta name="description" content="Does diversification really cut risk? Search assets, build a portfolio and read the analysis: returns, risk and correlations.">
+<link rel="icon" href="assets/logo-nc.png">
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <header class="appbar">
+    <div class="mark">Portfolio analysis<img src="assets/logo-nc.png" alt="NC"></div>
+    <nav class="nav" id="nav" aria-label="Navigation"></nav>
+    <div class="appmeta" id="meta"></div>
+  </header>
+  <main id="view"></main>
+</div>
+<div id="nudge-slot"></div>
+<div id="toast-slot"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/vega@5.30.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-lite@5.21.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/vega-embed@6.26.0"></script>
+<script src="charts.js?v=3"></script>
+<script src="app.js?v=3"></script>
+</body>
+</html>

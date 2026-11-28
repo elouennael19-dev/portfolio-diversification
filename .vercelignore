@@ -1,0 +1,13 @@
+.venv/
+.git/
+.env
+.env.*
+Data/
+notebooks/
+app/
+.streamlit/
+AVANCEMENT.md
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+/requirements.txt

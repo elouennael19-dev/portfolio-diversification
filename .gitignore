@@ -5,3 +5,6 @@ __pycache__/
 .env
 Data/
 AVANCEMENT.md
+.vercel/
+.vercel
+.env*

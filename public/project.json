@@ -1,0 +1,186 @@
+{
+ "intro": "Does diversification really cut risk? A data project on my own portfolio, one notebook per step.",
+ "credits": [
+  [
+   "Analysis",
+   "Elouen",
+   "data, notebooks, algorithm"
+  ],
+  [
+   "Interface",
+   "Claude Code",
+   "design and web app, built on my functions"
+  ]
+ ],
+ "steps": [
+  {
+   "num": "00",
+   "title": "Framing",
+   "status": "done",
+   "where": "README",
+   "summary": "Question, assets and rules first.",
+   "points": [
+    "Which assets really diversify?",
+    "Real holdings: stocks, ETFs, gold, crypto",
+    "One currency (USD), rolling 5 years"
+   ]
+  },
+  {
+   "num": "01",
+   "title": "Data collection",
+   "status": "done",
+   "where": "01_data_collection.ipynb",
+   "code": "# --- Get the currency of each asset ---\ncurrency_by_ticker = {}\nfor ticker in TICKERS :\n    currency_by_ticker[ticker] = yf.Ticker(ticker).fast_info['currency']\n\nprint(f\"\\nCurrency of each asset: {currency_by_ticker} \\n\")\n\n# --- Build the exchange rate tickers ---\n\ncurrencies_to_convert= set(currency_by_ticker.values()) # unique currencies\ncurrencies_to_convert.discard(BASE_CURRENCY)# remove the base currency (does nothing if it is absent)\nprint(currencies_to_convert)\n\n# --- Map each currency to its exchange rate ticker ---\nfx_ticker_by_currency = {}\n\nfor currency in currencies_to_convert :\n    fx_ticker_by_currency[currency] = f\"{currency}{BASE_CURRENCY}=X\" #\"EUR\" → \"EURUSD=X\".\nprint(fx_ticker_by_currency)\n\nfx_tickers = list(fx_ticker_by_currency.values())\nprint(f\"FX tickers : {fx_tickers}\")\n\n# --- Download the full dataset ---\nraw_all = yf.download(TICKERS + fx_tickers, start=START, end=END, auto_adjust=True)\nraw_close = raw_all['Close']\nprint(raw_close.isna().sum())\nprint(raw_close.shape)\nraw_close = raw_close.reset_index().dropna()\nprint(raw_close.shape)\n\n# --- Convert the columns to the base currency ---\ndataset_clean = raw_close.copy()\n\ncolumn_to_convert = {}\nfor ticker,currency in currency_by_ticker.items() :\n    if currency in fx_ticker_by_currency:\n        column_to_convert[ticker] = fx_ticker_by_currency[currency]\n\nprint(f\"Columns to convert: {column_to_convert}\")\n# ... (see the notebook for the rest)",
+   "images": [
+    [
+     "01-fx-tickers.jpg",
+     "Exchange-rate tickers generated"
+    ],
+    [
+     "01-download.jpg",
+     "Missing values, then rows kept"
+    ],
+    [
+     "01-converted.jpg",
+     "Prices converted to USD"
+    ]
+   ],
+   "summary": "Clean prices, one currency, comparable days.",
+   "points": [
+    "Adjusted prices · Yahoo Finance",
+    "Currencies & FX tickers detected automatically",
+    "Only days when every market is open",
+    "Conversion checked by hand (EUR, CNY)",
+    "Lesson: check the name behind a ticker"
+   ]
+  },
+  {
+   "num": "02",
+   "title": "Asset analysis",
+   "status": "done",
+   "where": "02_asset_analysis.ipynb",
+   "code": "## Returns a DataFrame with the daily return of each column (excluding the index)\ndef compute_daily_returns(prices):\n    previous_prices = prices.shift(1)\n    returns = (prices - previous_prices) / previous_prices\n    return returns.dropna() # a DataFrame\n\ndaily_returns = compute_daily_returns(normalised_prices)\n\n## Total performance of each asset\ndef compute_total_returns(daily_returns):\n    return (1 + daily_returns).prod() - 1 # performance over the whole DataFrame period\n\ntotal_returns = compute_total_returns(daily_returns)  # a Series\n\nprint(f\"=== Perf over {round(n_years)} years ===\\n\")\nfor ticker,total_return_pct  in total_returns.sort_values(ascending=False).items():\n    name = name_by_ticker[ticker]\n\n    if total_return_pct>0 :\n        print(f\"{name} : +{round(total_return_pct*100, 2)}%\")\n    else :\n        print(f\"{name} : {round(total_return_pct*100, 2)}%\")\n\ndef compute_annual_returns(total_returns, n_years) :\n    return (1+total_returns)**(1/n_years)-1\n\nannual_return = compute_annual_returns(total_returns,n_years)\n\nprint(f\"\\n=== Annual return over {round(n_years)} years ===\\n\")\nfor ticker, an_return in annual_return.sort_values(ascending=False).items() :\n    name = name_by_ticker[ticker]\n    print(f\"{name} : {round(an_return*100,2)}%/year\")\n\ndef compute_drawdown(prices) :\n    return prices / prices.cummax() - 1\n\ndrawdown = compute_drawdown(df)\nmax_drawdown = drawdown.min()\n\ndrawdown.plot(grid=True)\n# ... (see the notebook for the rest)",
+   "images": [
+    [
+     "02-price-gld.jpg",
+     "Price of each asset (here GLD)"
+    ],
+    [
+     "02-base-100.jpg",
+     "Every asset rebased to 100"
+    ],
+    [
+     "02-returns-output.jpg",
+     "Total and annual returns"
+    ],
+    [
+     "02-drawdown.jpg",
+     "Drawdown over time"
+    ],
+    [
+     "02-return-vs-risk.jpg",
+     "Annualised return vs risk"
+    ],
+    [
+     "02-summary-table.jpg",
+     "Summary table"
+    ]
+   ],
+   "summary": "Each asset on its own.",
+   "points": [
+    "Base 100 to compare prices",
+    "Annualised on observed trading days",
+    "Return / risk ratio (not a Sharpe)",
+    "Maximum drawdown"
+   ]
+  },
+  {
+   "num": "03",
+   "title": "Correlations",
+   "status": "done",
+   "where": "03_correlation_analysis.ipynb",
+   "code": "daily_corr_matrix = daily_returns.corr()\ndaily_corr_display = daily_corr_matrix.rename(index=name_by_ticker, columns=name_by_ticker)\ndaily_corr_display\n\nweekly_prices = df.resample(\"W\").last()\n\nweekly_returns = compute_returns(weekly_prices)\n\nweekly_corr_matrix = weekly_returns.corr()\nweekly_corr_display = weekly_corr_matrix.rename(index=name_by_ticker, columns=name_by_ticker)\nweekly_corr_display\n\nrolling_corr_asml_iwda = daily_returns[\"ASML.AS\"].rolling(60).corr(daily_returns[\"IWDA.AS\"])\nrolling_corr_gld_iwda = daily_returns[\"GLD\"].rolling(60).corr(daily_returns[\"IWDA.AS\"])\nrolling_corr_tte_iwda = daily_returns[\"TTE.PA\"].rolling(60).corr(daily_returns[\"IWDA.AS\"])\n\nrolling_corr_asml_iwda.plot(title=\"Rolling correlation with MSCI World (daily returns, 60-day window)\", grid=True, label=\"ASML / MSCI World\")\nrolling_corr_gld_iwda.plot(label=\"Gold / MSCI World\")\nrolling_corr_tte_iwda.plot(label=\"TotalEnergies / MSCI World\")\n\nplt.axhline(0, color=\"black\", linewidth=0.8)\nplt.legend()\nplt.show()\n\nstress_threshold_iwda = daily_returns[\"IWDA.AS\"].quantile(0.05)\nstress_returns = daily_returns[daily_returns[\"IWDA.AS\"] <= stress_threshold_iwda]\n\nprint(f\"Stress threshold (5% worst days of MSCI World): {stress_threshold_iwda:.2%}\")\nprint(f\"Number of stress days: {len(stress_returns)}\")",
+   "images": [
+    [
+     "03-daily-matrix.jpg",
+     "Daily correlation matrix"
+    ],
+    [
+     "03-weekly-matrix.jpg",
+     "Weekly correlation matrix"
+    ],
+    [
+     "03-rolling.jpg",
+     "Rolling correlation with MSCI World"
+    ],
+    [
+     "03-worst-days.jpg",
+     "Correlation on the 5% worst days"
+    ],
+    [
+     "03-best-days.jpg",
+     "Correlation on the 5% best days"
+    ]
+   ],
+   "summary": "How the assets move together.",
+   "points": [
+    "Returns, not prices",
+    "Daily vs weekly: time-zone effect",
+    "Rolling 60-day correlations",
+    "Stress: 5% worst vs 5% best days",
+    "Gold diversifies, even in falls",
+    "Correlations rise when the market falls",
+    "DAX and MSCI World are redundant"
+   ]
+  },
+  {
+   "num": "04",
+   "title": "Portfolio construction",
+   "status": "progress",
+   "where": "",
+   "summary": "Equal weights vs real weights.",
+   "points": []
+  },
+  {
+   "num": "05",
+   "title": "Markowitz optimisation",
+   "status": "planned",
+   "where": "",
+   "summary": "Efficient frontier, min variance, max Sharpe.",
+   "points": []
+  },
+  {
+   "num": "06",
+   "title": "Functions and interface",
+   "status": "progress",
+   "where": "src/ · app/",
+   "summary": "Notebook code → functions → this web app.",
+   "points": [
+    "Steps 01–03 as functions in src/",
+    "Web app: search, report, shareable links",
+    "Correlations: matrix, rolling, market stress"
+   ]
+  }
+ ],
+ "author": {
+  "name": "Elouen NAEL",
+  "handle": "elouennael19-dev",
+  "pronouns": "",
+  "bio": "Data & CS engineering student @ ISEN Brest · ML, Python, R, SQL · UCLA Extension Data Science (Winter 2027)",
+  "status": "Open to data internships",
+  "links": [
+   [
+    "LinkedIn",
+    "https://www.linkedin.com/in/elouen-nael/"
+   ],
+   [
+    "GitHub",
+    "https://github.com/elouennael19-dev"
+   ],
+   [
+    "Instagram",
+    "https://www.instagram.com/elouen.nael/"
+   ]
+  ]
+ }
+}

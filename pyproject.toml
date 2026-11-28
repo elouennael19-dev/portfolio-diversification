@@ -1,0 +1,11 @@
+[project]
+name = "portfolio-diversification"
+version = "0.1.0"
+description = "Web API of the portfolio diversification project (deployed on Vercel)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "pandas==3.1.0",
+    "numpy==2.5.4",
+    "yfinance==1.7.0",
+]
