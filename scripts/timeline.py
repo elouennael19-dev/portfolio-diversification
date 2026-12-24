@@ -49,6 +49,9 @@ CODE_02 = notebook_code("02_asset_analysis.ipynb", ["def compute_daily_returns",
 CODE_03 = notebook_code("03_correlation_analysis.ipynb",
                         ["daily_returns.corr()", 'resample("W")', "rolling(60)", "quantile(0.05)"])
 
+CODE_04 = notebook_code("04_portfolio_construction.ipynb",
+                        ["portfolio_returns = (returns", "diversification_gain =", "comparison = pd.DataFrame"])
+
 IMAGES_01 = [
     ("01-fx-tickers.jpg", "Exchange-rate tickers generated"),
     ("01-download.jpg", "Missing values, then rows kept"),
@@ -70,6 +73,12 @@ IMAGES_03 = [
     ("03-rolling.jpg", "Rolling correlation with MSCI World"),
     ("03-worst-days.jpg", "Correlation on the 5% worst days"),
     ("03-best-days.jpg", "Correlation on the 5% best days"),
+]
+
+IMAGES_04 = [
+    ("04-allocation.jpg", "Portfolio allocation"),
+    ("04-base-100.jpg", "Portfolio next to its assets (base 100)"),
+    ("04-vs-equal.jpg", "My portfolio vs equal-weighted"),
 ]
 
 STEPS = [
@@ -117,9 +126,14 @@ STEPS = [
         ],
     },
     {
-        "num": "04", "title": "Portfolio construction", "status": "progress", "where": "",
-        "summary": "Equal weights vs real weights.",
-        "points": [],
+        "num": "04", "title": "Portfolio construction", "status": "done", "where": "04_portfolio_construction.ipynb", "code": CODE_04, "images": IMAGES_04,
+        "summary": "My weights vs equal weights.",
+        "points": [
+            "Amounts turned into weights",
+            "Diversification gain: risk removed by mixing",
+            "Equal-weighted returns more, mine moves less",
+            "Similar ratios: no clear winner",
+        ],
     },
     {
         "num": "05", "title": "Markowitz optimisation", "status": "planned", "where": "",
@@ -130,9 +144,10 @@ STEPS = [
         "num": "06", "title": "Functions and interface", "status": "progress", "where": "src/ · app/",
         "summary": "Notebook code → functions → this web app.",
         "points": [
-            "Steps 01–03 as functions in src/",
+            "Steps 01–04 as functions in src/",
             "Web app: search, report, shareable links",
             "Correlations: matrix, rolling, market stress",
+            "Your own amounts, compared with equal weights",
         ],
     },
 ]

@@ -29,6 +29,22 @@ def _parse_tickers(raw):
     return tickers
 
 
+def _parse_weights(raw, tickers):
+    """{ticker: weight} from "35,10,5", in the same order as the tickers. None when not given."""
+    if not raw:
+        return None
+    try:
+        values = [float(w) for w in raw.split(",")]
+    except ValueError:
+        raise HTTPException(status_code=400, detail="The weights must be numbers.")
+    if len(values) != len(tickers):
+        raise HTTPException(status_code=400, detail="Give one weight per asset.")
+    weights = dict.fromkeys(tickers, 0.0)
+    for ticker, value in zip(tickers, values):  # a ticker given twice adds up
+        weights[ticker] += value
+    return weights
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True}
@@ -65,11 +81,13 @@ def report(
     base_currency: str = Query("USD", min_length=3, max_length=3),
     n_years: float = Query(5, ge=0.5, le=MAX_YEARS),
     reference: str | None = Query(None, max_length=20),
+    weights: str | None = Query(None, max_length=300),
 ):
+    amounts = _parse_weights(weights, _parse_tickers(tickers))
     prices, info = _load(tickers, base_currency, n_years)
     try:
         result = build_report(prices, get_asset_names(list(prices.columns)),
-                              reference.strip().upper() if reference else None)
+                              reference.strip().upper() if reference else None, amounts)
     except DataError as error:
         raise HTTPException(status_code=400, detail=str(error))
     result["info"] = {

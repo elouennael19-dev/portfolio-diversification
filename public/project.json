@@ -136,10 +136,30 @@
   {
    "num": "04",
    "title": "Portfolio construction",
-   "status": "progress",
-   "where": "",
-   "summary": "Equal weights vs real weights.",
-   "points": []
+   "status": "done",
+   "where": "04_portfolio_construction.ipynb",
+   "code": "portfolio_returns = (returns * weights_series).sum(axis=1)   # one return per day\nportfolio_value = (1 + portfolio_returns).cumprod() * 100     # base 100 value\ntotal_return = portfolio_value.iloc[-1] / 100 - 1             # total return\n\nprint(f\"Overall return of the portfolio: {total_return*100:.2f}%\")\n\nmsci_value = df[\"IWDA.AS\"] / df[\"IWDA.AS\"].iloc[0] * 100\nfig, ax = plt.subplots(figsize=(10, 5))\nax.plot(portfolio_value, label=\"My portfolio\")\nax.plot(msci_value, label=\"MSCI World\", color=\"lightgray\")\nax.set_title(\"Portfolio value vs MSCI World (base 100)\")\nax.set_ylabel(\"Value (base 100)\")\nax.legend()\nplt.show()\nplt.show()\n\nweighted_avg_volatility = (weights_series * annual_volatility).sum()\nportfolio_volatility = annual_volatility[\"My portfolio\"]\n\ndiversification_gain = 1 - portfolio_volatility / weighted_avg_volatility\n\nprint(f\"Weighted average of volatilities: {weighted_avg_volatility*100:.2f}%\")\nprint(f\"Portfolio volatility: {portfolio_volatility*100:.2f}%\")\nprint(f\"Diversification gain: {diversification_gain*100:.2f}%\")\n\ncomparison = pd.DataFrame({\n    \"My portfolio\": portfolio_returns,\n    \"Equal-weighted\": returns.mean(axis=1),\n})\n\ncomparison_value = (1 + comparison).cumprod() * 100\ncomparison_value.plot(grid=True, title=\"My portfolio vs equal-weighted (base 100)\")\nplt.show()\n\nperformance = (comparison_value.iloc[-1] / 100) ** (1 / n_years) - 1\nvolatility = comparison.std() * rows_per_year ** 0.5\n\npd.DataFrame({\n    \"Annual return (%)\": performance * 100,\n    \"Annual volatility (%)\": volatility * 100,\n# ... (see the notebook for the rest)",
+   "images": [
+    [
+     "04-allocation.jpg",
+     "Portfolio allocation"
+    ],
+    [
+     "04-base-100.jpg",
+     "Portfolio next to its assets (base 100)"
+    ],
+    [
+     "04-vs-equal.jpg",
+     "My portfolio vs equal-weighted"
+    ]
+   ],
+   "summary": "My weights vs equal weights.",
+   "points": [
+    "Amounts turned into weights",
+    "Diversification gain: risk removed by mixing",
+    "Equal-weighted returns more, mine moves less",
+    "Similar ratios: no clear winner"
+   ]
   },
   {
    "num": "05",
@@ -156,9 +176,10 @@
    "where": "src/ · app/",
    "summary": "Notebook code → functions → this web app.",
    "points": [
-    "Steps 01–03 as functions in src/",
+    "Steps 01–04 as functions in src/",
     "Web app: search, report, shareable links",
-    "Correlations: matrix, rolling, market stress"
+    "Correlations: matrix, rolling, market stress",
+    "Your own amounts, compared with equal weights"
    ]
   }
  ],

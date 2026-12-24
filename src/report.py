@@ -1,7 +1,7 @@
-"""Everything the web page needs for parts 2 and 3, as plain JSON-ready dicts.
+"""Everything the web page needs for parts 2 to 4, as plain JSON-ready dicts.
 
-Same calculations as the notebooks (src/analysis.py, src/correlation.py): this module only
-packages the results. NaN is not valid JSON, so every missing value becomes None.
+Same calculations as the notebooks (src/analysis.py, src/correlation.py, src/portfolio.py):
+this module only packages the results. NaN is not valid JSON, so every missing value becomes None.
 """
 
 import pandas as pd
@@ -11,6 +11,7 @@ from src.correlation import (EXTREME_SHARE, REFERENCE_TICKER, ROLLING_WINDOW, co
                              compute_correlation, compute_extreme_days, compute_portfolio_average_correlation,
                              compute_rolling_correlation, compute_weekly_returns, correlation_pairs)
 from src.data import DataError
+from src.portfolio import compare_with_equal_weights, compute_equal_weights, compute_weights
 
 MIN_ASSETS = 2
 
@@ -40,11 +41,33 @@ def _pairs(matrix):
     return [{"a": a, "b": b, "value": _num(value)} for (a, b), value in correlation_pairs(matrix).items()]
 
 
-def build_report(prices, names, reference=None):
-    """Return the summary, growth, drawdown and correlation results for the given prices.
+def build_portfolio(prices, amounts=None):
+    """Weights, growth, statistics and diversification gain: my portfolio vs equal weights."""
+    if amounts is None:
+        weights = compute_equal_weights(prices.columns)
+    else:
+        weights = compute_weights(amounts)
+    values, summary, gains = compare_with_equal_weights(prices, weights)
+    summary.columns = SUMMARY_KEYS
+    rows = []
+    for name, row in summary.iterrows():
+        gain, _, weighted_average = gains[name]
+        rows.append({"name": name, **{key: _num(row[key]) for key in SUMMARY_KEYS},
+                     "diversification_gain_pct": _num(gain * 100),
+                     "weighted_average_volatility_pct": _num(weighted_average * 100)})
+    return {
+        "weights": [{"ticker": ticker, "weight": _num(w)} for ticker, w in weights.sort_values(ascending=False).items()],
+        "value": _series(values),
+        "summary": rows,
+    }
+
+
+def build_report(prices, names, reference=None, amounts=None):
+    """Return the summary, growth, drawdown, correlation and portfolio results for the given prices.
 
     reference: ticker used as "the market" (rolling and stress analysis). Defaults to the
     MSCI World when it is in the portfolio, otherwise to the first asset.
+    amounts: {ticker: amount or weight} of my portfolio. Defaults to equal weights.
     """
     if prices.shape[1] < MIN_ASSETS:
         raise DataError(f"Add at least {MIN_ASSETS} assets to compare them.")
@@ -80,6 +103,7 @@ def build_report(prices, names, reference=None):
         "normalised": _series(normalise_prices(prices)),
         "drawdown": _series(compute_drawdown(prices)),
         "summary": summary_rows,
+        "portfolio": build_portfolio(prices, amounts),
         "correlation": {
             "daily": _matrix(daily),
             "weekly": _matrix(weekly),

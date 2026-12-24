@@ -307,4 +307,29 @@ function heatmapChart(matrix, limit, signed, names) {
   };
 }
 
-window.Charts = { C, CONFIG, PADDING, draw, growthChart, underwaterChart, rollingChart, smallChart, scatterChart, lollipopChart, heatmapChart };
+/* ------------------------------------------------------------------ portfolio weights (donut) */
+/* one hue, darkest = largest weight: the order carries the meaning, names are in the list next to it */
+function weightShades(n) {
+  const from = [29, 78, 216], to = [205, 220, 252];
+  return Array.from({ length: n }, (_, i) => {
+    const t = n > 1 ? i / (n - 1) : 0;
+    return `rgb(${from.map((c, k) => Math.round(c + (to[k] - c) * t)).join(",")})`;
+  });
+}
+/* items: [{asset, weight}], largest first */
+function weightsChart(items) {
+  const shades = weightShades(items.length);
+  return {
+    width: 220,
+    data: { values: items.map((d, i) => ({ Asset: d.asset, Weight: d.weight, rank: i, shade: shades[i] })) },
+    mark: { type: "arc", innerRadius: 62, outerRadius: 104, stroke: C.surface, strokeWidth: 2 },
+    encoding: {
+      theta: { field: "Weight", type: "quantitative", stack: true },
+      order: { field: "rank", type: "quantitative" },
+      color: { field: "shade", type: "nominal", scale: null },
+      tooltip: [{ field: "Asset", type: "nominal" }, { field: "Weight", type: "quantitative", format: ".1%" }],
+    },
+  };
+}
+
+window.Charts = { weightShades, weightsChart, C, CONFIG, PADDING, draw, growthChart, underwaterChart, rollingChart, smallChart, scatterChart, lollipopChart, heatmapChart };

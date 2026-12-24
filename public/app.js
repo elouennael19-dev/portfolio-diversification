@@ -6,6 +6,9 @@ const EXAMPLE_PORTFOLIO = {
   "GLD": "SPDR Gold Shares", "ASML.AS": "ASML", "TTE.PA": "TotalEnergies", "AI.PA": "Air Liquide",
   "MC.PA": "LVMH", "IWDA.AS": "iShares Core MSCI World", "BTC-USD": "Bitcoin", "NVDA": "NVIDIA", "EXS1.DE": "iShares Core DAX",
 };
+// example amounts of notebook 04
+const EXAMPLE_AMOUNTS = { "IWDA.AS": 35, "EXS1.DE": 10, "GLD": 10, "NVDA": 8, "ASML.AS": 8, "MC.PA": 8, "AI.PA": 7, "TTE.PA": 7, "BTC-USD": 7 };
+const DEFAULT_AMOUNT = 100;
 const POPULAR = {
   "AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "NVIDIA", "SPY": "S&P 500", "IWDA.AS": "MSCI World", "GLD": "Gold",
   "BTC-USD": "Bitcoin", "MC.PA": "LVMH", "AIR.PA": "Airbus", "TTE.PA": "TotalEnergies", "ASML.AS": "ASML", "ETH-USD": "Ethereum",
@@ -15,13 +18,14 @@ const PERIODS = [1, 3, 5, 10];
 const MAX_HIGHLIGHT = 3;
 const MIN_ASSETS = 2;
 const REFERENCE_TICKER = "IWDA.AS";
-const SECTIONS = ["Overview", "Performance", "Risk", "Correlations", "Data"];
+const SECTIONS = ["Overview", "My portfolio", "Performance", "Risk", "Correlations", "Data"];
 const CORR_VIEWS = ["Weekly", "Daily", "Weekly − daily"];
 const REPO_URL = "https://github.com/elouennael19-dev/portfolio-diversification";
 const SERIES = Charts.C.series;
 
 const SECTION_ICONS = {
   Overview: '<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>',
+  "My portfolio": '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.5A9 9 0 0 1 20.5 8H16z"/>',
   Performance: '<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/>',
   Risk: '<line x1="4" y1="4" x2="4" y2="20"/><rect x="7" y="4" width="8" height="4"/><rect x="7" y="10" width="12" height="4"/><rect x="7" y="16" width="5" height="4"/>',
   Correlations: '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/>',
@@ -39,6 +43,7 @@ const svgIcon = (paths, size = 14) => `<svg width="${size}" height="${size}" vie
 const state = {
   step: "build",                 // project | build | report
   portfolio: {},                 // ticker -> name
+  amounts: {},                   // ticker -> amount held (never sent nor put in the URL: only the shares are)
   currency: "USD", years: 5,
   focus: null,                   // ticker whose own analysis is open
   section: "Overview",
@@ -137,14 +142,37 @@ function stableColors(selected, key) {
   return kept;
 }
 
+/* ------------------------------------------------------------------ amounts and weights */
+const amountOf = (t) => { const a = Number(state.amounts[t]); return Number.isFinite(a) && a > 0 ? a : 0; };
+const totalAmount = () => Object.keys(state.portfolio).reduce((sum, t) => sum + amountOf(t), 0);
+const missingAmounts = () => Object.keys(state.portfolio).filter((t) => !amountOf(t));
+const isReady = () => Object.keys(state.portfolio).length >= MIN_ASSETS && !missingAmounts().length;
+const shareText = (t) => { const total = totalAmount(); return total ? `${(amountOf(t) / total * 100).toFixed(1)}%` : "–"; };
+/* shares in %, in the order of the portfolio: "35,10,8" */
+function weightsParam() {
+  const total = totalAmount();
+  return Object.keys(state.portfolio).map((t) => Math.max(0.01, Number((amountOf(t) / total * 100).toFixed(2)))).join(",");
+}
+/* a new asset gets the average amount of the others, so it neither dominates nor disappears */
+function defaultAmount() {
+  const known = Object.keys(state.portfolio).map(amountOf).filter(Boolean);
+  return known.length ? Number((known.reduce((a, b) => a + b, 0) / known.length).toFixed(2)) : DEFAULT_AMOUNT;
+}
+
 /* ------------------------------------------------------------------ routing (the URL keeps the parameters) */
 function readUrl() {
   const p = new URLSearchParams(location.search);
   if (p.get("page") === "project") { state.step = "project"; return; }
   if (p.has("tickers")) {
     const tickers = p.get("tickers").split(",").map((t) => t.trim().toUpperCase()).filter(Boolean).slice(0, 15);
-    state.portfolio = {};
-    tickers.forEach((t) => { state.portfolio[t] = EXAMPLE_PORTFOLIO[t] || POPULAR[t] || ""; });
+    state.portfolio = {}; state.amounts = {};
+    // links without (valid) weights still work: same amount everywhere
+    const weights = (p.get("weights") || "").split(",").map(Number);
+    const valid = weights.length === tickers.length && weights.every((w) => Number.isFinite(w) && w > 0);
+    tickers.forEach((t, i) => {
+      state.amounts[t] = valid ? (state.portfolio[t] === undefined ? 0 : state.amounts[t]) + weights[i] : DEFAULT_AMOUNT;
+      state.portfolio[t] = EXAMPLE_PORTFOLIO[t] || POPULAR[t] || "";
+    });
     if (CURRENCIES.includes((p.get("currency") || "").toUpperCase())) state.currency = p.get("currency").toUpperCase();
     const years = parseInt(p.get("years") || "5", 10);
     if (!Number.isNaN(years)) state.years = Math.min(10, Math.max(1, years));
@@ -163,8 +191,9 @@ function goProject() { state.step = "project"; state.focus = null; setUrl("page=
 function goBuild() { state.step = "build"; state.focus = null; setUrl(""); render(); }
 function goReport() {
   if (Object.keys(state.portfolio).length < MIN_ASSETS) { toast(`Add at least ${MIN_ASSETS} assets to see the report.`); return; }
+  if (missingAmounts().length) { toast("Enter an amount above 0 for every asset."); return; }
   state.step = "report"; state.focus = null; state.reference = null;
-  setUrl(`tickers=${Object.keys(state.portfolio).map(encodeURIComponent).join(",")}&currency=${state.currency}&years=${state.years}`);
+  setUrl(`tickers=${Object.keys(state.portfolio).map(encodeURIComponent).join(",")}&weights=${weightsParam()}&currency=${state.currency}&years=${state.years}`);
   render();
 }
 window.addEventListener("popstate", () => { readUrl(); render(); });
@@ -210,6 +239,7 @@ const IMAGES = {
     ["02-drawdown.jpg", "Drawdown over time"], ["02-return-vs-risk.jpg", "Annualised return vs risk"], ["02-summary-table.jpg", "Summary table"]],
   "03": [["03-daily-matrix.jpg", "Daily correlation matrix"], ["03-weekly-matrix.jpg", "Weekly correlation matrix"], ["03-rolling.jpg", "Rolling correlation with MSCI World"],
     ["03-worst-days.jpg", "Correlation on the 5% worst days"], ["03-best-days.jpg", "Correlation on the 5% best days"]],
+  "04": [["04-allocation.jpg", "Portfolio allocation"], ["04-base-100.jpg", "Portfolio next to its assets (base 100)"], ["04-vs-equal.jpg", "My portfolio vs equal-weighted"]],
 };
 
 async function renderProject() {
@@ -309,20 +339,31 @@ function renderPortfolioPanel() {
   const box = $("#portfolio");
   if (!box) return;
   const entries = Object.entries(state.portfolio);
-  const ready = entries.length >= MIN_ASSETS;
   $("#meta").textContent = `${plural(entries.length, "asset")} selected`;
   box.innerHTML = title("Your portfolio", plural(entries.length, "asset"), "Selection") +
     (entries.length ? "" : '<div class="empty"><b>Nothing here yet</b>Add assets on the left, or load an example.</div><div class="gap"></div>' +
       '<button class="btn block" data-act="example">✦ Load example portfolio</button>') +
+    (entries.length ? `<div class="caption">Enter how much you hold of each asset, all in the same currency. Amounts stay in your browser: only the shares in % are sent and kept in the link.</div>` : "") +
     entries.map(([symbol, name]) => `<div class="pf-line">${assetRow(name, symbol)}` +
+      `<input class="amount" type="number" min="0" step="any" inputmode="decimal" data-amount="${esc(symbol)}" value="${esc(state.amounts[symbol])}" aria-label="Amount of ${esc(name || symbol)}">` +
+      `<span class="share" data-share="${esc(symbol)}"></span>` +
       `<button class="btn tertiary" data-act="remove" data-symbol="${esc(symbol)}" title="Remove ${esc(name || symbol)}" aria-label="Remove ${esc(name || symbol)}">✕</button></div>`).join("") +
     '<div class="cap">Compare in</div><div class="chips">' +
     CURRENCIES.map((c) => `<button class="chip-opt ${c === state.currency ? "on" : ""}" data-act="currency" data-v="${c}">${c}</button>`).join("") + "</div>" +
     '<div class="cap">Over the last</div><div class="chips">' +
     PERIODS.map((y) => `<button class="chip-opt ${y === state.years ? "on" : ""}" data-act="years" data-v="${y}">${y} yr${y > 1 ? "s" : ""}</button>`).join("") + "</div>" +
     '<div class="gap"></div>' +
-    `<button class="btn primary block" data-act="analyse" ${ready ? "" : "disabled"}>Analyse portfolio →</button>` +
-    (ready ? "" : `<div class="caption">Add at least ${MIN_ASSETS} assets to compare them.</div>`);
+    `<button class="btn primary block" data-act="analyse" id="analyse">Analyse portfolio →</button><div class="caption" id="analyse-hint"></div>`;
+  refreshShares();
+}
+
+/* updated while typing, without redrawing the fields */
+function refreshShares() {
+  document.querySelectorAll("[data-share]").forEach((el) => { el.textContent = shareText(el.dataset.share); });
+  document.querySelectorAll("[data-amount]").forEach((el) => { el.classList.toggle("bad", !amountOf(el.dataset.amount)); });
+  $("#analyse").disabled = !isReady();
+  $("#analyse-hint").textContent = Object.keys(state.portfolio).length < MIN_ASSETS ? `Add at least ${MIN_ASSETS} assets to compare them.`
+    : missingAmounts().length ? "Enter an amount above 0 for every asset, or remove it." : "";
 }
 
 let searchTimer = null;
@@ -348,14 +389,14 @@ function onSearchInput(value) {
 /* ------------------------------------------------------------------ screen 2: report */
 async function loadReport() {
   const tickers = Object.keys(state.portfolio);
-  const key = [tickers.join(","), state.currency, state.years, state.reference || ""].join("|");
+  const key = [tickers.join(","), weightsParam(), state.currency, state.years, state.reference || ""].join("|");
   state.error = null;
   if (reportCache.has(key)) { state.report = reportCache.get(key); return; }
   state.loading = true; state.report = null;
   renderBar(`${state.currency}`);
   view.innerHTML = '<div class="spinner"><i></i>Fetching prices… this can take up to 15 seconds</div>';
   try {
-    const url = `/api/report?tickers=${encodeURIComponent(tickers.join(","))}&base_currency=${state.currency}&n_years=${state.years}` +
+    const url = `/api/report?tickers=${encodeURIComponent(tickers.join(","))}&weights=${weightsParam()}&base_currency=${state.currency}&n_years=${state.years}` +
       (state.reference ? `&reference=${encodeURIComponent(state.reference)}` : "");
     const response = await fetch(url);
     const body = await response.json().catch(() => ({}));
@@ -450,6 +491,7 @@ function renderMain() {
         title("Return per unit of risk", "Annual return divided by annual volatility (not a Sharpe ratio: no risk-free rate).") +
         chartBox(Charts.lollipopChart(summary.map((s) => ({ asset: s.name, value: s.ratio })), "Return / risk ratio", ".2f", (v) => signed(v, 2), true));
     }
+    if (section === "My portfolio") html += portfolioSection();
     if (section === "Performance") {
       const sel = pickHighlight("growth", assets, [bestRatio.name, summary[summary.length - 1].name]);
       const colours = stableColors(sel, "growth");
@@ -500,6 +542,50 @@ function assetDetail(ticker, summary) {
     chartBox(Charts.growthChart({ dates, normalised: { [ticker]: r.normalised[ticker] } }, r.names, [name], one), 360) + '<div class="gap"></div>' +
     title("Under water", "How far the asset sat below its previous peak, day after day.", "Chart") +
     chartBox(Charts.underwaterChart(dates, { [name]: r.drawdown[ticker] }, [name], one), 300);
+}
+
+/* ---------- My portfolio (part 4) */
+function portfolioSection() {
+  const r = state.report, pf = r.portfolio;
+  const [mine, equal] = pf.summary;
+  const same = pf.weights.every((w) => Math.abs(w.weight - 1 / pf.weights.length) < 0.0005);
+  const versus = (key, d, unit = "%", sign = false) => same ? "" : `equal: ${sign ? signed(equal[key], d) : equal[key].toFixed(d)}${unit}`;
+  const colours = { [mine.name]: SERIES[0], [equal.name]: SERIES[1] };
+  const shown = same ? [mine.name] : [mine.name, equal.name];
+  const value = {};
+  shown.forEach((name) => { value[name] = pf.value[name]; });
+
+  const top = pf.weights[0];
+  let text = same ? "Every asset has the <b>same weight</b>, so your portfolio is the equal-weighted one. Edit the amounts to compare."
+    : `Your portfolio returned <b>${mine.annual_return_pct >= equal.annual_return_pct ? "more" : "less"}</b> and moved <b>${mine.annual_volatility_pct >= equal.annual_volatility_pct ? "more" : "less"}</b> than the same assets with equal weights. `;
+  if (!same) {
+    const gap = mine.ratio - equal.ratio;
+    text += Math.abs(gap) < 0.05 ? "The return / risk ratios are almost the same: <b>no clear winner</b>."
+      : `The better return / risk ratio is <b>${gap > 0 ? "yours" : "the equal-weighted one"}</b>.`;
+  }
+
+  const rows = (same ? [mine] : pf.summary).map((s) => `<tr><td>${esc(s.name)}</td><td>${signed(s.total_return_pct)} %</td><td>${signed(s.annual_return_pct)} %</td>` +
+    `<td>${s.annual_volatility_pct.toFixed(1)} %</td><td>${s.ratio.toFixed(2)}</td><td>${s.max_drawdown_pct.toFixed(1)} %</td><td>${s.diversification_gain_pct.toFixed(1)} %</td></tr>`).join("");
+  const shades = Charts.weightShades(pf.weights.length);
+  const legend = pf.weights.map((w, i) => `<div class="w-line"><span class="w-dot" style="background:${shades[i]}"></span><span class="w-name">${esc(nm(w.ticker))}</span><span class="w-pct">${(w.weight * 100).toFixed(1)}%</span></div>`).join("");
+
+  return cards([
+    ["up", "Annual return", `${signed(mine.annual_return_pct)}%`, versus("annual_return_pct", 1, "%", true), "per year"],
+    ["pulse", "Volatility", `${mine.annual_volatility_pct.toFixed(1)}%`, versus("annual_volatility_pct", 1), "typical move per year"],
+    ["target", "Ratio", mine.ratio.toFixed(2), versus("ratio", 2, ""), "return ÷ volatility"],
+    ["down", "Deepest fall", `${mine.max_drawdown_pct.toFixed(1)}%`, versus("max_drawdown_pct", 1), "from a previous peak"],
+    ["target", "Diversification", `${mine.diversification_gain_pct.toFixed(0)}%`, versus("diversification_gain_pct", 0), "of the risk removed"],
+  ], "five") +
+    title(same ? "Growth of 100" : "My portfolio vs equal-weighted", same ? "The portfolio starts at 100 at the beginning of the period." : "Both start at 100 and hold the same assets. Only the weights change.", "Chart") +
+    chartBox(Charts.growthChart({ dates: r.dates, normalised: value }, {}, shown, colours), 400) + reading(text, "Weights are kept constant (rebalanced every day), without fees or taxes.") +
+    title("Weights", `The largest is ${nm(top.ticker)}.`, "Allocation") +
+    `<div class="weights">${chartBox(Charts.weightsChart(pf.weights.map((w) => ({ asset: nm(w.ticker), weight: w.weight }))), 220)}<div class="w-legend">${legend}</div></div><div class="gap"></div>` +
+    title("Diversification gain", "How much less the portfolio moves than its assets taken separately.", "Risk") +
+    reading(`On average, weighted by your amounts, your assets move by <b>${mine.weighted_average_volatility_pct.toFixed(1)}%</b> per year. Your portfolio only moves by <b>${mine.annual_volatility_pct.toFixed(1)}%</b>: ` +
+      `mixing them removes <b>${mine.diversification_gain_pct.toFixed(0)}%</b> of the risk.`, "It measures risk only, not return: a high gain does not mean the portfolio is good.") +
+    title("All figures", "Same indicators as for the assets.") +
+    '<div class="table-wrap"><table class="data"><thead><tr><th>Portfolio</th><th>Total return</th><th>Annual return</th><th>Volatility</th><th>Ratio</th><th>Deepest fall</th><th>Div. gain</th></tr></thead>' +
+    `<tbody>${rows}</tbody></table></div>`;
 }
 
 /* ---------- Correlations (part 3) */
@@ -659,9 +745,9 @@ document.addEventListener("click", (e) => {
     case "nudge-go": closeNudge(); goProject(); break;
     case "nudge-close": closeNudge(); break;
     case "photo": openPhoto(el); break;
-    case "add": state.portfolio[el.dataset.symbol] = el.dataset.name; state.query = ""; state.results = []; { const q = $("#q"); if (q) q.value = ""; } renderResults(); renderPortfolioPanel(); break;
-    case "remove": delete state.portfolio[el.dataset.symbol]; renderResults(); renderPortfolioPanel(); break;
-    case "example": state.portfolio = Object.assign({}, EXAMPLE_PORTFOLIO); renderResults(); renderPortfolioPanel(); break;
+    case "add": state.amounts[el.dataset.symbol] = defaultAmount(); state.portfolio[el.dataset.symbol] = el.dataset.name; state.query = ""; state.results = []; { const q = $("#q"); if (q) q.value = ""; } renderResults(); renderPortfolioPanel(); break;
+    case "remove": delete state.portfolio[el.dataset.symbol]; delete state.amounts[el.dataset.symbol]; renderResults(); renderPortfolioPanel(); break;
+    case "example": state.portfolio = Object.assign({}, EXAMPLE_PORTFOLIO); state.amounts = Object.assign({}, EXAMPLE_AMOUNTS); renderResults(); renderPortfolioPanel(); break;
     case "currency": state.currency = v; renderPortfolioPanel(); break;
     case "years": state.years = parseInt(v, 10); renderPortfolioPanel(); break;
     case "analyse": goReport(); break;
@@ -680,7 +766,10 @@ document.addEventListener("click", (e) => {
   }
 });
 
-document.addEventListener("input", (e) => { if (e.target.id === "q") onSearchInput(e.target.value); });
+document.addEventListener("input", (e) => {
+  if (e.target.id === "q") onSearchInput(e.target.value);
+  else if (e.target.dataset && e.target.dataset.amount) { state.amounts[e.target.dataset.amount] = e.target.value; refreshShares(); }
+});
 document.addEventListener("change", (e) => {
   if (e.target.dataset && e.target.dataset.act === "reference") { state.reference = e.target.value; state.highlight.corr = null; state.colors.corr = {}; renderReport(); }
 });

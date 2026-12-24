@@ -5,7 +5,7 @@ from data collection to portfolio optimisation.
 
 **Live app: [portfolio-diversification-pi.vercel.app](https://portfolio-diversification-pi.vercel.app)**
 
-> Work in progress: the data preparation, the individual asset analysis and the correlation analysis are done; the portfolio construction is in progress.
+> Work in progress: the data preparation, the individual asset analysis, the correlation analysis and the portfolio construction are done; the Markowitz optimisation is next.
 
 ## Objective
 This project analyses how diversification affects the risk and return of an investment portfolio.
@@ -42,11 +42,13 @@ These nine assets are the ones held in the personal portfolio studied in this pr
 notebooks/
 ├── 01_data_collection.ipynb       Download, clean and convert the data
 ├── 02_asset_analysis.ipynb        Returns, volatility and drawdown by asset
-└── 03_correlation_analysis.ipynb  Correlations: daily, weekly, rolling and during market stress
+├── 03_correlation_analysis.ipynb  Correlations: daily, weekly, rolling and during market stress
+└── 04_portfolio_construction.ipynb  Portfolio weights, diversification gain and equal-weighted comparison
 src/
 ├── data.py                        Data collection and preparation, as functions (notebook 01)
 ├── analysis.py                    Descriptive statistics by asset, as functions (notebook 02)
 ├── correlation.py                 Correlations between assets, as functions (notebook 03)
+├── portfolio.py                   Portfolio vs equal weights, as functions (notebook 04)
 └── report.py                      Packages the results as JSON for the web app
 api/
 └── index.py                       Web API (FastAPI, served by Vercel)
@@ -69,12 +71,12 @@ Then run the notebooks in order. Notebook 01 downloads the data and creates
 ## Web interface
 **Try it online: [portfolio-diversification-pi.vercel.app](https://portfolio-diversification-pi.vercel.app)**
 
-The web app (hosted on Vercel: a small FastAPI API in `api/` and a static page in `public/`) runs parts 1 to 3 with your own parameters, on three screens:
+The web app (hosted on Vercel: a small FastAPI API in `api/` and a static page in `public/`) runs parts 1 to 4 with your own parameters, on three screens:
 0. **Project**: a timeline of the project steps and the approach behind each notebook.
-1. **Portfolio**: search assets by name (or pick popular ones), review the list, choose the currency and the period.
-2. **Report**: key figures, return vs risk, growth of 100, drawdowns, correlations (matrix, rolling, market stress) and the full table — the same indicators as notebooks 01 to 03.
+1. **Portfolio**: search assets by name (or pick popular ones), enter how much you hold of each one, choose the currency and the period.
+2. **Report**: key figures, return vs risk, growth of 100, drawdowns, correlations (matrix, rolling, market stress), your portfolio against an equal-weighted one, and the full table — the same indicators as notebooks 01 to 04.
 
-The parameters are stored in the page URL, so a link reopens the same report.
+The parameters are stored in the page URL, so a link reopens the same report. It contains the weights in %, never the amounts.
 
 The calculations are the ones of `src/`, shared with the notebooks; `src/report.py` only packages them as JSON for the page.
 
@@ -82,7 +84,7 @@ The calculations are the ones of `src/`, shared with the notebooks; `src/report.
 - [x] Data collection and preparation
 - [x] Individual asset analysis
 - [x] Correlations between assets
-- [ ] Portfolio construction (in progress)
+- [x] Portfolio construction
 - [ ] Markowitz optimisation
 - [ ] Conclusion and user interface
 
