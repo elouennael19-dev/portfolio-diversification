@@ -13,7 +13,7 @@ const POPULAR = {
   "AAPL": "Apple", "MSFT": "Microsoft", "NVDA": "NVIDIA", "SPY": "S&P 500", "IWDA.AS": "MSCI World", "GLD": "Gold",
   "BTC-USD": "Bitcoin", "MC.PA": "LVMH", "AIR.PA": "Airbus", "TTE.PA": "TotalEnergies", "ASML.AS": "ASML", "ETH-USD": "Ethereum",
 };
-const CURRENCIES = ["USD", "EUR", "GBP", "CHF", "JPY"];
+const CURRENCIES = ["EUR", "USD", "GBP", "CHF", "JPY"];
 const PERIODS = [1, 3, 5, 10];
 const MAX_HIGHLIGHT = 3;
 const MIN_ASSETS = 2;
@@ -44,7 +44,7 @@ const state = {
   step: "build",                 // project | build | report
   portfolio: {},                 // ticker -> name
   amounts: {},                   // ticker -> amount held (never sent nor put in the URL: only the shares are)
-  currency: "USD", years: 5,
+  currency: "EUR", years: 5,
   focus: null,                   // ticker whose own analysis is open
   section: "Overview",
   corrView: CORR_VIEWS[0],
@@ -422,8 +422,12 @@ async function renderReport() {
   const fmtMonth = (d) => new Date(d).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
   renderBar(`${state.currency} · ${fmtMonth(dates[0])} – ${fmtMonth(dates[dates.length - 1])}`);
   const nAssets = Object.keys(r.normalised).length;
+  // the data can start later than asked when one asset is too recent
+  const shortened = r.n_years < state.years - 0.25;
+  const covered = shortened ? r.n_years.toFixed(1) : state.years;
+  const warning = shortened ? `<div class="notice">You asked for ${state.years} years, but the report covers only <b>${covered} years</b>: at least one asset has no prices before ${fmtMonth(dates[0])}. Remove the most recent asset to go further back.</div>` : "";
   view.innerHTML = `<div class="page-report"><div class="reportnav-wrap"><div class="reportnav"><div class="tabs" id="tabs"></div>` +
-    `<div class="navctx">${nAssets} assets · ${state.years}Y · ${r.info.rows_after.toLocaleString("en-US")} trading days</div></div></div>` +
+    `<div class="navctx">${nAssets} assets · ${covered}Y · ${r.info.rows_after.toLocaleString("en-US")} trading days</div></div></div>` + warning +
     `<div class="cols-report"><div class="panel" id="side"></div><div id="main"></div></div></div>`;
   renderTabs();
   renderSide();
@@ -549,7 +553,7 @@ function portfolioSection() {
   const r = state.report, pf = r.portfolio;
   const [mine, equal] = pf.summary;
   const same = pf.weights.every((w) => Math.abs(w.weight - 1 / pf.weights.length) < 0.0005);
-  const versus = (key, d, unit = "%", sign = false) => same ? "" : `equal: ${sign ? signed(equal[key], d) : equal[key].toFixed(d)}${unit}`;
+  const versus = (key, d, unit = "%", sign = false) => same ? "" : `With equal amounts: ${sign ? signed(equal[key], d) : equal[key].toFixed(d)}${unit}`;
   const colours = { [mine.name]: SERIES[0], [equal.name]: SERIES[1] };
   const shown = same ? [mine.name] : [mine.name, equal.name];
   const value = {};
@@ -570,11 +574,11 @@ function portfolioSection() {
   const legend = pf.weights.map((w, i) => `<div class="w-line"><span class="w-dot" style="background:${shades[i]}"></span><span class="w-name">${esc(nm(w.ticker))}</span><span class="w-pct">${(w.weight * 100).toFixed(1)}%</span></div>`).join("");
 
   return cards([
-    ["up", "Annual return", `${signed(mine.annual_return_pct)}%`, versus("annual_return_pct", 1, "%", true), "per year"],
-    ["pulse", "Volatility", `${mine.annual_volatility_pct.toFixed(1)}%`, versus("annual_volatility_pct", 1), "typical move per year"],
-    ["target", "Ratio", mine.ratio.toFixed(2), versus("ratio", 2, ""), "return ÷ volatility"],
-    ["down", "Deepest fall", `${mine.max_drawdown_pct.toFixed(1)}%`, versus("max_drawdown_pct", 1), "from a previous peak"],
-    ["target", "Diversification", `${mine.diversification_gain_pct.toFixed(0)}%`, versus("diversification_gain_pct", 0), "of the risk removed"],
+    ["up", "Annual return", `${signed(mine.annual_return_pct)}%`, "per year", versus("annual_return_pct", 1, "%", true)],
+    ["pulse", "Volatility", `${mine.annual_volatility_pct.toFixed(1)}%`, "typical yearly move", versus("annual_volatility_pct", 1)],
+    ["target", "Ratio", mine.ratio.toFixed(2), "return ÷ volatility", versus("ratio", 2, "")],
+    ["down", "Deepest fall", `${mine.max_drawdown_pct.toFixed(1)}%`, "from a previous peak", versus("max_drawdown_pct", 1)],
+    ["target", "Diversification", `${mine.diversification_gain_pct.toFixed(0)}%`, "of the risk removed", versus("diversification_gain_pct", 0)],
   ], "five") +
     title(same ? "Growth of 100" : "My portfolio vs equal-weighted", same ? "The portfolio starts at 100 at the beginning of the period." : "Both start at 100 and hold the same assets. Only the weights change.", "Chart") +
     chartBox(Charts.growthChart({ dates: r.dates, normalised: value }, {}, shown, colours), 400) + reading(text, "Weights are kept constant (rebalanced every day), without fees or taxes.") +

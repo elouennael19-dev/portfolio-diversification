@@ -1,5 +1,6 @@
 """Part 1 – Data collection and preparation (logic of notebook 01)."""
 
+import time
 from datetime import date, timedelta
 
 import pandas as pd
@@ -15,6 +16,7 @@ SUBUNIT_CURRENCIES = {
 }
 
 
+DOWNLOAD_RETRIES = 2
 MIN_COMMON_DAYS = 20  # about one month: below this, returns and correlations mean little
 
 
@@ -95,14 +97,32 @@ def build_fx_tickers(currency_by_ticker, base_currency):
     return {currency: f"{currency}{base_currency}=X" for currency in sorted(currencies)}
 
 
-def download_prices(tickers, start, end):
-    """Download adjusted closing prices for the given tickers."""
+def _download_close(tickers, start, end):
+    """One call to Yahoo Finance: adjusted closing prices, one column per ticker."""
     raw = yf.download(tickers, start=start, end=end, auto_adjust=True, progress=False)
     if raw is None or raw.empty:
-        raise DataError("Yahoo Finance returned no data for this request.")
+        return pd.DataFrame(columns=tickers, dtype=float)
     close = raw["Close"]
     if isinstance(close, pd.Series):  # a single ticker returns a Series
         close = close.to_frame(name=tickers[0])
+    return close
+
+
+def download_prices(tickers, start, end):
+    """Download adjusted closing prices for the given tickers.
+
+    Yahoo sometimes returns nothing for one ticker although it exists,
+    so the missing ones are asked again before giving up.
+    """
+    close = _download_close(tickers, start, end)
+    for attempt in range(DOWNLOAD_RETRIES):
+        missing = [t for t in tickers if t not in close.columns or close[t].isna().all()]
+        if not missing:
+            break
+        time.sleep(attempt + 1)
+        close = close.drop(columns=missing, errors="ignore").join(_download_close(missing, start, end), how="outer")
+    if close.empty:
+        raise DataError("Yahoo Finance returned no data for this request.")
     return close
 
 

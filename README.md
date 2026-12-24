@@ -33,7 +33,7 @@ These nine assets are the ones held in the personal portfolio studied in this pr
 ## Method
 - Data from Yahoo Finance, via `yfinance`
 - Rolling 5-year period
-- Adjusted closing prices, converted to USD
+- Adjusted closing prices, converted to one currency (USD in the notebooks, EUR by default in the app)
 - Only the days when all assets have a price are kept
 - Conversion checked by hand on several portfolios, and tested with a stock quoted in CNY
 
