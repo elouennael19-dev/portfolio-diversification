@@ -3,7 +3,7 @@
 .env
 .env.*
 Data/
-notebooks/
+/notebooks/
 app/
 .streamlit/
 AVANCEMENT.md

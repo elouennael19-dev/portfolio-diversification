@@ -204,6 +204,7 @@ function highlightCode(code) {
 
 const PHOTO_SPOTS = [[-5, 0, 6], [4, 120, 0], [-2, 36, 92], [6, 168, 84], [-7, 8, 178], [3, 132, 168]];
 const IMAGES = {
+  "00": [["00-allocation.jpg", "Portfolio allocation"], ["00-avg-correlation.jpg", "Average correlation by asset"], ["00-vs-world.jpg", "Portfolio vs MSCI World (base 100)"]],
   "01": [["01-fx-tickers.jpg", "Exchange-rate tickers generated"], ["01-download.jpg", "Missing values, then rows kept"], ["01-converted.jpg", "Prices converted to USD"]],
   "02": [["02-price-gld.jpg", "Price of each asset (here GLD)"], ["02-base-100.jpg", "Every asset rebased to 100"], ["02-returns-output.jpg", "Total and annual returns"],
     ["02-drawdown.jpg", "Drawdown over time"], ["02-return-vs-risk.jpg", "Annualised return vs risk"], ["02-summary-table.jpg", "Summary table"]],
